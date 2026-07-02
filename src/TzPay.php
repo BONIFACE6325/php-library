@@ -2,7 +2,7 @@
 
 namespace LipaHub;
 
-class LipaHub {
+class TzPay {
     private $apiKey;
     private $apiSecret;
     private $environment;

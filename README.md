@@ -12,30 +12,53 @@ cd php-library
 composer install
 ```
 
+## Configuration
+
+Create a `.env` file in the root of your project to store your production credentials securely:
+
+```env
+# LipaHub Configuration
+LIPAHUB_ENV=production
+LIPAHUB_API_KEY=your_live_api_key_here
+LIPAHUB_API_SECRET=your_live_api_secret_here
+```
+
+Ensure your `.env` file is added to `.gitignore` so you don't commit your secrets.
+
 ## Usage
 
 ### 1. Initialize the SDK
 
-For testing, you can use the `sandbox` environment which doesn't require any real credentials.
+For testing, you can use the `sandbox` environment. For production, load your `.env` variables.
+Make sure you have installed a dotenv parser like `vlucas/phpdotenv`.
 
 ```php
 <?php
-require_php 'vendor/autoload.php';
+require 'vendor/autoload.php';
 
 use LipaHub\TzPay;
+use Dotenv\Dotenv;
 
-// Initialize SDK (Sandbox mode by default)
-$tzpay = new TzPay(['environment' => 'sandbox']);
+// Load .env variables
+$dotenv = Dotenv::createImmutable(__DIR__);
+$dotenv->load();
+
+// Initialize SDK in Production mode
+$tzpay = new TzPay([
+    'environment' => $_ENV['LIPAHUB_ENV'],
+    'apiKey'      => $_ENV['LIPAHUB_API_KEY'],
+    'apiSecret'   => $_ENV['LIPAHUB_API_SECRET']
+]);
 ```
 
 ### 2. Request a Payment (USSD Push)
 
 ```php
-// Initiate USSD Push
+// Initiate USSD Push to the customer's phone
 $response = $tzpay->requestPayment([
-    'phone' => '255714542241',
-    'amount' => 1000,
-    'reference' => 'ORDER-' . time()
+    'phone' => '255714542241', // Customer phone number
+    'amount' => 1000,          // Amount in TZS
+    'reference' => 'ORDER-' . time() // Your unique order ID
 ]);
 
 if ($response['success']) {
@@ -48,21 +71,9 @@ if ($response['success']) {
 
 ### 3. Query Payment Status
 
+You can check if the customer completed the PIN entry:
+
 ```php
 $status = $tzpay->queryStatus('ORDER-123456');
-echo "Status: " . $status['status'];
-```
-
-## Production Mode
-To use the live ClickPesa gateway, initialize the SDK with your live API keys:
-```php
-$tzpay = new TzPay([
-    'environment' => 'production',
-    'gateway' => [
-        'clickpesa' => [
-            'apiKey' => 'YOUR_API_KEY',
-            'apiSecret' => 'YOUR_API_SECRET'
-        ]
-    ]
-]);
+echo "Status: " . $status['status']; // Returns SUCCESS, PENDING, or FAILED
 ```
